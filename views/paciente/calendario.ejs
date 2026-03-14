@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reservar Turno</title>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg-color: #F9FAFB;
+            --card-bg: #FFFFFF;
+            --text-main: #111827;
+            --text-muted: #6B7280;
+            --border: #E5E7EB;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0; padding: 2rem;
+        }
+        .calendar-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+        }
+        .calendar-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        /* Grid del Calendario */
+        .week-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr); /* Lunes a Viernes */
+            gap: 1rem;
+        }
+        .day-col {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .day-header {
+            background-color: var(--bg-color);
+            padding: 1rem;
+            text-align: center;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+        }
+        .slots-container {
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .time-slot {
+            background: #fff;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 0.5rem;
+            text-align: center;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .time-slot:hover {
+            background: var(--primary);
+            color: #fff;
+        }
+        .time-slot.booked {
+            background: var(--bg-color);
+            border-color: var(--border);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            text-decoration: line-through;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calendar-container">
+    <div class="calendar-header">
+        <h2>Selecciona tu Horario</h2>
+        <p style="color: var(--text-muted)">Semana del 16 al 20 de Marzo</p>
+    </div>
+
+    <div class="week-grid" id="calendarGrid">
+        <% const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes']; %>
+        <% const horas = ['09:00', '10:00', '11:00', '16:00', '17:00']; %>
+        
+        <% dias.forEach(dia => { %>
+            <div class="day-col">
+                <div class="day-header"><%= dia %></div>
+                <div class="slots-container">
+                    <% horas.forEach(hora => { %>
+                        <div class="time-slot" onclick="reservarTurno('<%= dia %>', '<%= hora %>')">
+                            <%= hora %>
+                        </div>
+                    <% }) %>
+                </div>
+            </div>
+        <% }) %>
+    </div>
+</div>
+
+<script>
+    async function reservarTurno(dia, hora) {
+        // En un entorno real, transformarías "dia y hora" en un formato ISO de fecha (start_time y end_time)
+        const confirmacion = confirm(`¿Deseas reservar el turno el ${dia} a las ${hora}?`);
+        if (!confirmacion) return;
+
+        // Aquí iría el fetch() hacia tu endpoint POST /api/turnos
+        console.log(`Enviando petición de reserva para ${dia} ${hora}...`);
+        alert('Lógica de conexión al backend en preparación.');
+    }
+</script>
+
+</body>
+</html>

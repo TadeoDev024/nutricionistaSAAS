@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Sala de Consulta</title>
+    <script src="https://meet.jit.si/external_api.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body { margin: 0; display: flex; height: 100vh; font-family: sans-serif; background: #111827; }
+        
+        /* Contenedor del Video (Izquierda) */
+        #meet-container { flex: 7; background: #000; }
+        
+        /* Contenedor del Chat (Derecha) */
+        #chat-container { 
+            flex: 3; background: #fff; display: flex; flex-direction: column; 
+            border-left: 1px solid #e5e7eb;
+        }
+        .chat-header { padding: 1rem; background: #f3f4f6; font-weight: bold; border-bottom: 1px solid #e5e7eb; }
+        .chat-messages { flex: 1; padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .message { padding: 8px 12px; border-radius: 8px; max-width: 80%; line-height: 1.4; }
+        .message.mine { background: #4F46E5; color: white; align-self: flex-end; }
+        .message.others { background: #f3f4f6; color: black; align-self: flex-start; }
+        .chat-input { display: flex; padding: 1rem; border-top: 1px solid #e5e7eb; }
+        .chat-input input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        .chat-input button { padding: 10px 15px; margin-left: 10px; background: #4F46E5; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="meet-container"></div>
+
+    <div id="chat-container">
+        <div class="chat-header">Notas y Chat en Vivo</div>
+        <div class="chat-messages" id="messages-box">
+            </div>
+        <div class="chat-input">
+            <input type="text" id="msg-input" placeholder="Escribe un mensaje..." autocomplete="off">
+            <button onclick="sendMessage()">Enviar</button>
+        </div>
+    </div>
+
+    <script>
+        // Variables inyectadas por EJS desde tu controlador
+        const turnoId = "<%= turnoId %>"; 
+        const userId = "<%= userId %>"; 
+        const userName = "<%= userName %>"; 
+
+        // 1. INICIALIZAR JITSI MEET
+        const domain = 'meet.jit.si';
+        const options = {
+            // El nombre de la sala debe ser único. Usamos un prefijo + el ID del turno
+            roomName: `SaaS-Nutricion-Turno-${turnoId}-Secure`,
+            width: '100%',
+            height: '100%',
+            parentNode: document.querySelector('#meet-container'),
+            userInfo: { displayName: userName },
+            configOverwrite: {
+                startWithAudioMuted: true,
+                startWithVideoMuted: false,
+                disableDeepLinking: true // Evita que ofrezca descargar la app de Jitsi en móvil
+            },
+            interfaceConfigOverwrite: {
+                // Ocultamos elementos de Jitsi para que parezca marca blanca
+                TOOLBAR_BUTTONS: ['microphone', 'camera', 'hangup', 'screen-sharing'],
+                SHOW_JITSI_WATERMARK: false
+            }
+        };
+        const api = new JitsiMeetExternalAPI(domain, options);
+
+        // 2. INICIALIZAR SOCKET.IO (CHAT)
+        const socket = io();
+
+        // Unirse a la sala específica de este turno
+        socket.emit('join_room', { turnoId });
+
+        // Enviar mensaje
+        function sendMessage() {
+            const input = document.getElementById('msg-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            socket.emit('send_message', {
+                turnoId: turnoId,
+                senderId: userId,
+                senderName: userName,
+                message: text
+            });
+            input.value = '';
+        }
+
+        // Recibir mensaje y renderizarlo
+        socket.on('receive_message', (data) => {
+            const box = document.getElementById('messages-box');
+            const msgDiv = document.createElement('div');
+            
+            // Comprobar si el mensaje es mío o de la otra persona para alinear los colores
+            const isMine = String(data.senderId) === String(userId);
+            msgDiv.className = `message ${isMine ? 'mine' : 'others'}`;
+            
+            msgDiv.innerHTML = `<strong>${isMine ? 'Yo' : data.senderName}</strong>: <br> ${data.message}`;
+            box.appendChild(msgDiv);
+            
+            // Auto-scroll hacia abajo
+            box.scrollTop = box.scrollHeight;
+        });
+
+        // Opcional: Enviar al presionar Enter
+        document.getElementById('msg-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+</body>
+</html>
